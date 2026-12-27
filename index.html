@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>map</title>
+<style>
+  :root { --bg: #fff; --fg: #111; --width: 540px; --gap: 28px; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--fg);
+    font: 13px/1.4 -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif; }
+  header { text-align: center; padding: 48px 16px 32px; letter-spacing: .04em; }
+  #feed { max-width: var(--width); margin: 0 auto; padding: 0 12px; }
+  .post { margin: 0 0 var(--gap); }
+  .post img { display: block; width: 100%; height: auto; background: #eee; }
+  #sentinel { height: 1px; }
+  #end { text-align: center; padding: 40px 0 80px; opacity: .4; display: none; }
+</style>
+</head>
+<body>
+<header>map</header>
+<main id="feed"></main>
+<div id="sentinel"></div>
+<div id="end">·</div>
+<script>
+  const BATCH = 12;
+  const feed = document.getElementById('feed');
+  const sentinel = document.getElementById('sentinel');
+  let posts = [], shown = 0;
+
+  function renderMore() {
+    const next = posts.slice(shown, shown + BATCH);
+    for (const p of next) {
+      const fig = document.createElement('figure');
+      fig.className = 'post';
+      fig.style.margin = '0 0 var(--gap)';
+      const img = new Image();
+      img.src = p.src;
+      img.loading = 'lazy';
+      img.decoding = 'async';
+      img.width = p.w; img.height = p.h;   // reserves space, no layout jump
+      img.alt = '';
+      fig.appendChild(img);
+      feed.appendChild(fig);
+    }
+    shown += next.length;
+    if (shown >= posts.length) {
+      observer.disconnect();
+      document.getElementById('end').style.display = 'block';
+    }
+  }
+
+  const observer = new IntersectionObserver(entries => {
+    if (entries[0].isIntersecting) renderMore();
+  }, { rootMargin: '1200px' });
+
+  fetch('posts.json?v=' + Date.now())
+    .then(r => r.json())
+    .then(data => { posts = data; renderMore(); observer.observe(sentinel); })
+    .catch(() => { feed.textContent = 'nothing here yet'; });
+</script>
+</body>
+</html>
